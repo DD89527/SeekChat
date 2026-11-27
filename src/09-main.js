@@ -27,6 +27,7 @@
 
   function startApp() {
     injectStyles();
+    installEnhancedSearch();
     hookSpaRouteDetection();
     ensureHeaderSwitch();
 

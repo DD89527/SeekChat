@@ -334,7 +334,8 @@
       }
 
       .nsc-pane-list {
-        width: 294px; flex: 0 0 294px; background: var(--nsc-bg-list); backdrop-filter: blur(22px);
+        width: clamp(294px, 26vw, 364px); flex: 0 0 clamp(294px, 26vw, 364px);
+        background: var(--nsc-bg-list); backdrop-filter: blur(22px);
         border-right: 1px solid var(--nsc-border); display: flex; flex-direction: column; min-height: 0;
       }
       .nsc-list-head { padding: 10px 10px 8px; border-bottom: 1px solid var(--nsc-border); display: flex; flex-direction: column; gap: 7px; }
@@ -1287,6 +1288,57 @@
       }
       .nsc-hub-delta.pos { background: rgba(52, 199, 89, 0.15); color: #16a34a; }
       .nsc-hub-delta.neg { background: rgba(255, 59, 48, 0.14); color: #ff3b30; }
+      .nsc-native-progress {
+        display: grid;
+        gap: 8px;
+        max-inline-size: 672px;
+        margin-inline: auto;
+      }
+      .nsc-native-progress-card {
+        display: grid;
+        gap: 7px;
+        padding: 10px 13px;
+        background: var(--nsc-bg-card);
+        border: 1px solid var(--nsc-border);
+        border-radius: 12px;
+      }
+      .nsc-native-progress-heading, .nsc-native-progress-scale {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .nsc-native-progress-heading { font-size: 13px; font-weight: 650; }
+      .nsc-native-progress-value {
+        font-size: 12px;
+        flex: none;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .nsc-native-progress-scale {
+        color: var(--nsc-muted);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+      .nsc-native-progress-scale > :last-child { text-align: end; }
+      .nsc-native-progress-track {
+        block-size: 7px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: var(--nsc-hover);
+      }
+      .nsc-native-progress-fill {
+        block-size: 100%;
+        border-radius: inherit;
+        background: var(--nsc-accent);
+      }
+      .nsc-native-progress-note {
+        padding: 10px 4px;
+        font-size: 12px;
+        color: var(--nsc-muted);
+        text-align: center;
+      }
+
       .nsc-hub-kpi-grid {
         display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px;
       }

@@ -867,28 +867,18 @@
   }
 
   async function loadHubProgress(force = false) {
-    detectCurrentUser();
-    const uid = state.currentUserId;
-    const st = state.hubData.progress;
-    if (!uid || st.loading) return;
-    if (st.data && !force) return;
-    st.loading = true;
-    st.error = null;
-    renderUserHubIfOpen();
+    const progress = state.hubData.progress;
+    if (progress.loading || (progress.data && !force)) return;
+    progress.loading = true;
+    progress.error = null;
+    if (state.hubTab === "progress") renderUserHubIfOpen();
     try {
-      const [info, quotaResp] = await Promise.all([
-        fetchUserProfile(String(uid), state.currentUser),
-        fetch("/api/progress/today?scope=freelike", {
-          headers: { Accept: "application/json, text/plain, */*" },
-          credentials: "include",
-        }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      ]);
-      st.data = { info, quota: quotaResp };
-    } catch (err) {
-      st.error = err.message;
+      progress.data = await fetchEnhancedProgress();
+    } catch (error) {
+      progress.error = error.message;
     } finally {
-      st.loading = false;
-      renderUserHubIfOpen();
+      progress.loading = false;
+      if (state.hubTab === "progress") renderUserHubIfOpen();
     }
   }
 
@@ -1799,46 +1789,8 @@
     }
 
     if (state.hubTab === "progress") {
-      const st = state.hubData.progress;
-      subbar.innerHTML = `<span style="font-size:12px;color:var(--nsc-muted);">账号等级与每日互动额度</span>`;
-      const refBtn = document.createElement("button");
-      refBtn.type = "button";
-      refBtn.className = "nsc-mini-btn";
-      refBtn.textContent = st.loading ? "读取中..." : "刷新";
-      refBtn.addEventListener("click", () => loadHubProgress(true));
-      subbar.appendChild(refBtn);
-
-      if (st.loading && !st.data) {
-        body.innerHTML = `<div class="nsc-empty-state">正在读取账号进度...</div>`;
-        return;
-      }
-      const info = (st.data && st.data.info) || {};
-      const quota = (st.data && st.data.quota) || {};
-      const maxFree = Number(quota.maxFreeLike) || 0;
-      const usedFree = Number(quota.freeLikeUsed) || 0;
-      const pct = maxFree > 0 ? Math.min(100, Math.round((usedFree / maxFree) * 100)) : 0;
-      body.innerHTML = `
-        <div class="nsc-hub-kpi-grid">
-          <div class="nsc-hub-kpi"><div class="nsc-hub-kpi-lbl">当前等级</div><div class="nsc-hub-kpi-val">${escHtml(info.level || "--")}</div></div>
-          <div class="nsc-hub-kpi"><div class="nsc-hub-kpi-lbl">加入天数</div><div class="nsc-hub-kpi-val">${escHtml(info.days || "--")}</div></div>
-          <div class="nsc-hub-kpi"><div class="nsc-hub-kpi-lbl">鸡腿余额</div><div class="nsc-hub-kpi-val">${escHtml(info.legs || "--")}</div></div>
-          <div class="nsc-hub-kpi"><div class="nsc-hub-kpi-lbl">星辰余额</div><div class="nsc-hub-kpi-val">${escHtml(info.stars || "--")}</div></div>
-          <div class="nsc-hub-kpi"><div class="nsc-hub-kpi-lbl">主题帖</div><div class="nsc-hub-kpi-val">${escHtml(info.posts || "--")}</div></div>
-          <div class="nsc-hub-kpi"><div class="nsc-hub-kpi-lbl">评论数</div><div class="nsc-hub-kpi-val">${escHtml(info.comments || "--")}</div></div>
-          <div class="nsc-hub-kpi"><div class="nsc-hub-kpi-lbl">粉丝数</div><div class="nsc-hub-kpi-val">${escHtml(info.fans || "--")}</div></div>
-        </div>
-        ${maxFree > 0 ? `
-          <div class="nsc-hub-kpi">
-            <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;">
-              <span>今日免费投喂鸡腿额度</span>
-              <span>${usedFree} / ${maxFree}</span>
-            </div>
-            <div style="height:8px;border-radius:999px;background:var(--nsc-hover);overflow:hidden;margin-top:8px;">
-              <div style="height:100%;width:${pct}%;background:var(--nsc-accent);border-radius:999px;"></div>
-            </div>
-          </div>
-        ` : ""}
-      `;
+      renderEnhancedProgress(body, subbar);
+      return;
     }
   }
 
@@ -1882,7 +1834,7 @@
     } else if (tab === "attendance" && state.hubData.board.items.length === 0) {
       loadHubAttendanceBoard(true);
     } else if (tab === "progress") {
-      loadHubProgress(false);
+      loadHubProgress(true);
     }
 
     renderUserHub();

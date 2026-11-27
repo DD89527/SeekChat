@@ -1,7 +1,7 @@
 {
-  "name": "nodeseek-chat-ui",
-  "version": "7.19.1",
-  "description": "NodeSeek macOS 四栏群聊工作台油猴脚本（模块化构建版）",
+  "name": "seekchat-enhanced",
+  "version": "1.0.1",
+  "description": "SeekChat 增强版：四栏群聊工作台、等级进度与站内搜索",
   "scripts": {
     "build": "node build.mjs",
     "check": "node --check dist/nodeseek-chat-ui.user.js"

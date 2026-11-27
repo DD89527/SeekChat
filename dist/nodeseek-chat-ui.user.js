@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         NodeSeek macOS 群聊工作台 (无刷新发帖 · 热榜融合 · 粉丝好友 · 眼睛查发言)
-// @namespace    https://www.nodeseek.com/
-// @version      7.19.1
-// @description  macOS 风格四栏桌面聊天界面：无闪屏启动 + 左侧自适应分区导航与消息中心(@我/回复我/私信/系统通知uid5230) + 中间群聊/居中双边楼中楼/悬停赞鸡腿引用回复/NodeImage授权传图 + 右侧热榜/好友/粉丝。
+// @name         SeekChat 增强版
+// @namespace    urn:seekchat-local:integrated
+// @version      1.0.1
+// @description  基于 SeekChat 的 NodeSeek 群聊工作台，内置帖子栏加宽、等级进度和群聊内全站搜索。
 // @author       JeikCode Assistant
 // @match        https://www.nodeseek.com/*
 // @match        https://nodeseek.com/*
@@ -18,8 +18,8 @@
 // @connect      nodeimage.com
 // @connect      www.nodeimage.com
 // @connect      raw.githubusercontent.com
-// @updateURL    https://raw.githubusercontent.com/suifeng2026/SeekChat/main/dist/nodeseek-chat-ui.meta.js
-// @downloadURL  https://raw.githubusercontent.com/suifeng2026/SeekChat/main/dist/nodeseek-chat-ui.user.js
+// @updateURL    https://raw.githubusercontent.com/DD89527/SeekChat/enhanced/dist/nodeseek-chat-ui.meta.js
+// @downloadURL  https://raw.githubusercontent.com/DD89527/SeekChat/enhanced/dist/nodeseek-chat-ui.user.js
 // ==/UserScript==
 
 (function () {
@@ -46,7 +46,7 @@
     AUTO_CHECKIN: "nsc_v7_auto_checkin",
     AUTO_CHECKIN_MODE: "nsc_v7_auto_checkin_mode",
     AUTO_CHECKIN_DATE: "nsc_v7_auto_checkin_date",
-    UPDATE_CHECK: "nsc_v7_update_check",
+    UPDATE_CHECK: "nsc_enhanced_update_check",
   };
 
   function isBrowsePath(pathname) {
@@ -246,7 +246,7 @@
     autoCheckinDate: localStorage.getItem(LS.AUTO_CHECKIN_DATE) || "",
     _autoCheckinAttempted: false,
     updateInfo: {
-      current: (typeof GM_info !== "undefined" && GM_info.script && GM_info.script.version) || "7.19.0",
+      current: (typeof GM_info !== "undefined" && GM_info.script && GM_info.script.version) || "1.0.1",
       latest: "",
       hasUpdate: false,
       checking: false,
@@ -787,8 +787,8 @@
     }
   }
 
-  const SEEKCHAT_META_URL = "https://raw.githubusercontent.com/suifeng2026/SeekChat/main/dist/nodeseek-chat-ui.meta.js";
-  const SEEKCHAT_USERJS_URL = "https://raw.githubusercontent.com/suifeng2026/SeekChat/main/dist/nodeseek-chat-ui.user.js";
+  const SEEKCHAT_META_URL = "https://raw.githubusercontent.com/DD89527/SeekChat/enhanced/dist/nodeseek-chat-ui.meta.js";
+  const SEEKCHAT_USERJS_URL = "https://raw.githubusercontent.com/DD89527/SeekChat/enhanced/dist/nodeseek-chat-ui.user.js";
 
   function compareSemver(a, b) {
     const pa = String(a || "0").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
@@ -833,6 +833,7 @@
   }
 
   function openSeekChatUpdateInstall() {
+    if (!SEEKCHAT_USERJS_URL) return;
     const url = `${SEEKCHAT_USERJS_URL}?t=${Date.now()}`;
     try {
       if (typeof GM_openInTab === "function") {
@@ -869,6 +870,7 @@
   const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
   async function checkSeekChatUpdate(manual = false) {
+    if (!SEEKCHAT_META_URL || !SEEKCHAT_USERJS_URL) return;
     const u = state.updateInfo;
     if (u.checking) return;
     if (!manual) {
@@ -1264,7 +1266,8 @@
       }
 
       .nsc-pane-list {
-        width: 294px; flex: 0 0 294px; background: var(--nsc-bg-list); backdrop-filter: blur(22px);
+        width: clamp(294px, 26vw, 364px); flex: 0 0 clamp(294px, 26vw, 364px);
+        background: var(--nsc-bg-list); backdrop-filter: blur(22px);
         border-right: 1px solid var(--nsc-border); display: flex; flex-direction: column; min-height: 0;
       }
       .nsc-list-head { padding: 10px 10px 8px; border-bottom: 1px solid var(--nsc-border); display: flex; flex-direction: column; gap: 7px; }
@@ -2217,6 +2220,57 @@
       }
       .nsc-hub-delta.pos { background: rgba(52, 199, 89, 0.15); color: #16a34a; }
       .nsc-hub-delta.neg { background: rgba(255, 59, 48, 0.14); color: #ff3b30; }
+      .nsc-native-progress {
+        display: grid;
+        gap: 8px;
+        max-inline-size: 672px;
+        margin-inline: auto;
+      }
+      .nsc-native-progress-card {
+        display: grid;
+        gap: 7px;
+        padding: 10px 13px;
+        background: var(--nsc-bg-card);
+        border: 1px solid var(--nsc-border);
+        border-radius: 12px;
+      }
+      .nsc-native-progress-heading, .nsc-native-progress-scale {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .nsc-native-progress-heading { font-size: 13px; font-weight: 650; }
+      .nsc-native-progress-value {
+        font-size: 12px;
+        flex: none;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .nsc-native-progress-scale {
+        color: var(--nsc-muted);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+      .nsc-native-progress-scale > :last-child { text-align: end; }
+      .nsc-native-progress-track {
+        block-size: 7px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: var(--nsc-hover);
+      }
+      .nsc-native-progress-fill {
+        block-size: 100%;
+        border-radius: inherit;
+        background: var(--nsc-accent);
+      }
+      .nsc-native-progress-note {
+        padding: 10px 4px;
+        font-size: 12px;
+        color: var(--nsc-muted);
+        text-align: center;
+      }
+
       .nsc-hub-kpi-grid {
         display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px;
       }
@@ -2861,9 +2915,9 @@
           <a class="nsc-nav-item group-admin" id="nsc-nf-links" href="/award" target="_blank" rel="noopener noreferrer" title="友站链接">
             <span class="nsc-nav-left">${ICONS.links}<span>友链</span></span>
           </a>
-          <button type="button" class="nsc-nav-item nsc-update-btn" id="nsc-update-btn" title="检查脚本更新">
+          ${SEEKCHAT_META_URL && SEEKCHAT_USERJS_URL ? `<button type="button" class="nsc-nav-item nsc-update-btn" id="nsc-update-btn" title="检查脚本更新">
             <span class="nsc-nav-left">${ICONS.update}<span>检查更新</span></span>
-          </button>
+          </button>` : ""}
         </div>
       </nav>
 
@@ -8088,28 +8142,18 @@
   }
 
   async function loadHubProgress(force = false) {
-    detectCurrentUser();
-    const uid = state.currentUserId;
-    const st = state.hubData.progress;
-    if (!uid || st.loading) return;
-    if (st.data && !force) return;
-    st.loading = true;
-    st.error = null;
-    renderUserHubIfOpen();
+    const progress = state.hubData.progress;
+    if (progress.loading || (progress.data && !force)) return;
+    progress.loading = true;
+    progress.error = null;
+    if (state.hubTab === "progress") renderUserHubIfOpen();
     try {
-      const [info, quotaResp] = await Promise.all([
-        fetchUserProfile(String(uid), state.currentUser),
-        fetch("/api/progress/today?scope=freelike", {
-          headers: { Accept: "application/json, text/plain, */*" },
-          credentials: "include",
-        }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      ]);
-      st.data = { info, quota: quotaResp };
-    } catch (err) {
-      st.error = err.message;
+      progress.data = await fetchEnhancedProgress();
+    } catch (error) {
+      progress.error = error.message;
     } finally {
-      st.loading = false;
-      renderUserHubIfOpen();
+      progress.loading = false;
+      if (state.hubTab === "progress") renderUserHubIfOpen();
     }
   }
 
@@ -9020,46 +9064,8 @@
     }
 
     if (state.hubTab === "progress") {
-      const st = state.hubData.progress;
-      subbar.innerHTML = `<span style="font-size:12px;color:var(--nsc-muted);">账号等级与每日互动额度</span>`;
-      const refBtn = document.createElement("button");
-      refBtn.type = "button";
-      refBtn.className = "nsc-mini-btn";
-      refBtn.textContent = st.loading ? "读取中..." : "刷新";
-      refBtn.addEventListener("click", () => loadHubProgress(true));
-      subbar.appendChild(refBtn);
-
-      if (st.loading && !st.data) {
-        body.innerHTML = `<div class="nsc-empty-state">正在读取账号进度...</div>`;
-        return;
-      }
-      const info = (st.data && st.data.info) || {};
-      const quota = (st.data && st.data.quota) || {};
-      const maxFree = Number(quota.maxFreeLike) || 0;
-      const usedFree = Number(quota.freeLikeUsed) || 0;
-      const pct = maxFree > 0 ? Math.min(100, Math.round((usedFree / maxFree) * 100)) : 0;
-      body.innerHTML = `
-        <div class="nsc-hub-kpi-grid">
-          <div class="nsc-hub-kpi"><div class="nsc-hub-kpi-lbl">当前等级</div><div class="nsc-hub-kpi-val">${escHtml(info.level || "--")}</div></div>
-          <div class="nsc-hub-kpi"><div class="nsc-hub-kpi-lbl">加入天数</div><div class="nsc-hub-kpi-val">${escHtml(info.days || "--")}</div></div>
-          <div class="nsc-hub-kpi"><div class="nsc-hub-kpi-lbl">鸡腿余额</div><div class="nsc-hub-kpi-val">${escHtml(info.legs || "--")}</div></div>
-          <div class="nsc-hub-kpi"><div class="nsc-hub-kpi-lbl">星辰余额</div><div class="nsc-hub-kpi-val">${escHtml(info.stars || "--")}</div></div>
-          <div class="nsc-hub-kpi"><div class="nsc-hub-kpi-lbl">主题帖</div><div class="nsc-hub-kpi-val">${escHtml(info.posts || "--")}</div></div>
-          <div class="nsc-hub-kpi"><div class="nsc-hub-kpi-lbl">评论数</div><div class="nsc-hub-kpi-val">${escHtml(info.comments || "--")}</div></div>
-          <div class="nsc-hub-kpi"><div class="nsc-hub-kpi-lbl">粉丝数</div><div class="nsc-hub-kpi-val">${escHtml(info.fans || "--")}</div></div>
-        </div>
-        ${maxFree > 0 ? `
-          <div class="nsc-hub-kpi">
-            <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;">
-              <span>今日免费投喂鸡腿额度</span>
-              <span>${usedFree} / ${maxFree}</span>
-            </div>
-            <div style="height:8px;border-radius:999px;background:var(--nsc-hover);overflow:hidden;margin-top:8px;">
-              <div style="height:100%;width:${pct}%;background:var(--nsc-accent);border-radius:999px;"></div>
-            </div>
-          </div>
-        ` : ""}
-      `;
+      renderEnhancedProgress(body, subbar);
+      return;
     }
   }
 
@@ -9103,7 +9109,7 @@
     } else if (tab === "attendance" && state.hubData.board.items.length === 0) {
       loadHubAttendanceBoard(true);
     } else if (tab === "progress") {
-      loadHubProgress(false);
+      loadHubProgress(true);
     }
 
     renderUserHub();
@@ -9141,6 +9147,7 @@
 
   function startApp() {
     injectStyles();
+    installEnhancedSearch();
     hookSpaRouteDetection();
     ensureHeaderSwitch();
 
@@ -9175,5 +9182,482 @@
     document.addEventListener("DOMContentLoaded", startApp, { once: true });
   } else {
     startApp();
+  }
+
+  // ==========================================================================
+  // Module: 10-enhanced-progress.js
+  // ==========================================================================
+  const enhancedProgressTitles = [
+    '等级进度',
+    '今日发帖可得鸡腿',
+    '今日评论可得鸡腿',
+    '今日签到获得鸡腿',
+    '今日免费投喂鸡腿额度',
+  ];
+
+  function extractEnhancedProgress(doc) {
+    if (doc?.location?.pathname !== '/progress') return null;
+    const text = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+    const rows = new Map();
+    for (const bar of doc.querySelectorAll('.p-bar')) {
+      const title = text(bar.previousElementSibling);
+      if (!enhancedProgressTitles.includes(title)) continue;
+      const value = text(bar.querySelector('.progress-text'));
+      const [left, right] = [...(bar.lastElementChild?.children || [])].map(text);
+      const quantity = value.match(/^(\d+)\s*\/\s*(\d+)$/);
+      if (!quantity || !left || !right) continue;
+      const available = Number(quantity[2]) > 0;
+      const width = bar.querySelector('.inside-bar')?.style.width || '';
+      if (available && !/^-?\d+(?:\.\d+)?%$/.test(width)) continue;
+      const percent = available ? Math.max(0, Math.min(100, parseFloat(width))) : 0;
+      rows.set(title, { title, value, left, right, percent });
+    }
+    return enhancedProgressTitles.every((title) => rows.has(title)) ? enhancedProgressTitles.map((title) => rows.get(title)) : null;
+  }
+
+  function fetchEnhancedProgress() {
+    return new Promise((resolve, reject) => {
+      const frame = document.createElement('iframe');
+      frame.hidden = true;
+      frame.title = 'NodeSeek 原版等级进度';
+      frame.src = '/progress';
+      let timer;
+      let observer;
+      function finish(error, rows) {
+        frame.onload = null;
+        observer?.disconnect();
+        clearTimeout(timer);
+        frame.remove();
+        if (error) reject(error);
+        else resolve(rows);
+      }
+      frame.onload = () => {
+        observer?.disconnect();
+        const doc = frame.contentDocument;
+        if (!doc?.documentElement || doc.location?.pathname !== '/progress') return;
+        const read = () => {
+          const rows = extractEnhancedProgress(doc);
+          if (rows) finish(null, rows);
+        };
+        observer = new MutationObserver(read);
+        observer.observe(doc.documentElement, {
+          subtree: true, childList: true, characterData: true, attributes: true,
+          attributeFilter: ['style'],
+        });
+        read();
+      };
+      timer = setTimeout(() => finish(new Error("未能读取等级进度，请刷新或打开原版页面。")), 12000);
+      document.body.append(frame);
+    });
+  }
+
+  function makeProgressElement(tag, className, contents) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (contents !== undefined) el.textContent = contents;
+    return el;
+  }
+
+  function renderNativeProgressRow(row) {
+    const card = makeProgressElement('section', 'nsc-native-progress-card');
+    const heading = makeProgressElement('div', 'nsc-native-progress-heading');
+    heading.append(makeProgressElement('span', '', row.title), makeProgressElement('span', 'nsc-native-progress-value', row.value));
+    const track = makeProgressElement('div', 'nsc-native-progress-track');
+    track.setAttribute('aria-hidden', 'true');
+    const fill = makeProgressElement('div', 'nsc-native-progress-fill');
+    fill.style.width = `${row.percent}%`;
+    track.append(fill);
+    const scale = makeProgressElement('div', 'nsc-native-progress-scale');
+    scale.append(makeProgressElement('span', '', row.left), makeProgressElement('span', '', row.right));
+    card.append(heading, track, scale);
+    return card;
+  }
+  function renderEnhancedProgress(body, subbar) {
+    const progress = state.hubData.progress;
+    const label = makeProgressElement("span", "", "账号等级与每日互动额度");
+    label.style.cssText = "font-size:12px;color:var(--nsc-muted);";
+    const refresh = makeProgressElement("button", "nsc-mini-btn", progress.loading ? "读取中…" : "刷新");
+    refresh.type = "button";
+    refresh.disabled = progress.loading;
+    refresh.addEventListener("click", () => loadHubProgress(true));
+    subbar.append(label, refresh);
+
+    const panel = makeProgressElement("div", "nsc-native-progress");
+    panel.setAttribute("aria-busy", String(progress.loading));
+    panel.append(...(progress.data || []).map(renderNativeProgressRow));
+    if (!progress.data || progress.error) {
+      const note = makeProgressElement("div", "nsc-native-progress-note", progress.error
+        ? (progress.data ? "未能刷新，当前显示上次结果。" : progress.error)
+        : "正在读取等级进度…");
+      note.setAttribute("role", "status");
+      panel.append(note);
+    }
+    body.append(panel);
+  }
+
+  // ==========================================================================
+  // Module: 11-enhanced-search.js
+  // ==========================================================================
+  function installEnhancedSearch() {
+    'use strict';
+
+    const headerForm = '#nsk-head form.search-box';
+    const headerInput = 'input[name="q"][aria-label]';
+    const listInput = '#nsc-app-shell #nsc-feed-search';
+    const historyKey = 'nscLocalSearch';
+    const active = () => document.body.classList.contains('nsc-app-active');
+    let ui;
+    let current;
+    let restored = false;
+    let resetFilter = false;
+
+    function make(tag, className, text) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (text !== undefined) el.textContent = text;
+      return el;
+    }
+
+    function button(text, action, className = 'nsc-mini-btn') {
+      const el = make('button', className, text);
+      el.type = 'button';
+      el.addEventListener('click', action);
+      return el;
+    }
+
+    function sameOriginUrl(raw) {
+      if (!raw) return null;
+      try {
+        const url = new URL(raw, location.origin);
+        return url.origin === location.origin ? url : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function postUrl(raw) {
+      const url = sameOriginUrl(raw);
+      return /^\/post-\d+(?:-\d+)?$/.test(url?.pathname || '') ? url : null;
+    }
+
+    function avatarUrl(raw) {
+      const url = sameOriginUrl(raw);
+      return url?.pathname.startsWith('/avatar/') ? url.href : '';
+    }
+
+
+    async function getResults(query, page, signal) {
+      const url = new URL('/search', location.origin);
+      url.searchParams.set('q', query);
+      if (page > 1) url.searchParams.set('page', String(page));
+      const response = await fetch(url, { credentials: 'same-origin', signal });
+      if (sameOriginUrl(response.url)?.pathname !== '/search') {
+        throw new Error('搜索未能加载，请重试');
+      }
+      const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const frame = doc.querySelector('#nsk-frame');
+      if (!response.ok) {
+        if (response.status === 404 && frame?.textContent.includes('搜索词含有违规字符')) {
+          throw new Error('搜索词含有 NodeSeek 不支持的字符');
+        }
+        if (response.status === 404 && /(?:没有|未)找[到著]|暂无(?:匹配|搜索结果)|没有(?:搜索)?结果/.test(frame?.textContent || '')) {
+          return { items: [], next: false };
+        }
+        throw new Error('搜索未能加载，请重试');
+      }
+      const list = frame?.querySelector('ul.post-list');
+      if (!frame || (!list && !doc.title.includes('NodeSeek-搜索'))) {
+        throw new Error('搜索未能加载，请重试');
+      }
+
+      const items = [];
+      const seen = new Set();
+      for (const item of list ? parsePostListFromDoc(list) : []) {
+        const link = postUrl(item.url);
+        if (!link || !item.title || seen.has(item.postId) || isMemberHidden(item.author)) continue;
+        seen.add(item.postId);
+        items.push({ ...item, href: link.href, avatar: avatarUrl(item.avatar) });
+      }
+
+      const next = [...doc.querySelectorAll('a[aria-label][href]')].some((anchor) => {
+        const link = sameOriginUrl(anchor.getAttribute('href'));
+        return link?.pathname === '/search' && link.searchParams.get('q') === query &&
+          Number(link.searchParams.get('page')) === page + 1;
+      });
+      return { items, next };
+    }
+
+    function historyView(snapshot) {
+      try {
+        const old = history.state;
+        if (old !== null && (typeof old !== 'object' || Array.isArray(old))) return;
+        const value = { ...old };
+        if (snapshot) value[historyKey] = snapshot;
+        else if (historyKey in value) delete value[historyKey];
+        else return;
+        history.replaceState(value, '');
+      } catch {
+        // Search still works if history is unavailable.
+      }
+    }
+
+    function snapshot(view) {
+      return { query: view.query, page: view.page, scroll: ui.list.scrollTop };
+    }
+
+    function openSearchPost(event, item, url) {
+      if (event.defaultPrevented || event.button !== 0 ||
+          event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      for (const link of ui.list.querySelectorAll('.nsc-site-search-result')) {
+        const selected = link === event.currentTarget;
+        link.classList.toggle('is-selected', selected);
+        if (selected) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      }
+      const targetFloor = /^#\d+$/.test(url.hash) ? url.hash.slice(1) : '';
+      void openPostInChat({ ...item, url: url.pathname + url.search, targetFloor });
+    }
+
+    function render(view) {
+      if (view !== current || !ui) return;
+      const { list, pager, pageLabel, previous, next, pane } = ui;
+      list.replaceChildren();
+      const available = Boolean(view.result);
+      previous.disabled = view.page <= 1 || view.loading;
+      next.disabled = !view.result?.next || view.loading;
+      pager.hidden = view.page <= 1 && !view.result?.next;
+      pageLabel.textContent = `第 ${view.page} 页`;
+      list.setAttribute('aria-busy', String(view.loading));
+      pane.classList.add('nsc-site-search-open');
+      if (!available || view.result.items.length === 0) {
+        const status = make('div', 'nsc-site-search-status', view.loading ? '正在搜索…' :
+          view.error || '未找到匹配的帖子');
+        status.setAttribute('role', 'status');
+        list.append(status);
+        if (view.error) {
+          list.append(button('重试', () => show(view.query, view.page),
+            'nsc-mini-btn nsc-site-search-retry'));
+        }
+        return;
+      }
+      const entries = document.createDocumentFragment();
+      for (const item of view.result.items) {
+        const url = postUrl(item.href);
+        if (!url) continue;
+        const link = make('a', 'nsc-topic-item nsc-site-search-result');
+        link.href = url.href;
+        if (item.postId === state.currentPostId) {
+          link.classList.add('is-selected');
+          link.setAttribute('aria-current', 'true');
+        }
+        const src = avatarUrl(item.avatar);
+        if (src) {
+          const avatar = make('img', 'nsc-topic-avatar');
+          avatar.src = src;
+          avatar.alt = '';
+          avatar.loading = 'lazy';
+          link.append(avatar);
+        } else {
+          const initials = make('span', 'nsc-topic-avatar-fb', item.author?.slice(0, 1) || 'S');
+          initials.setAttribute('aria-hidden', 'true');
+          link.append(initials);
+        }
+        const body = make('div', 'nsc-topic-body');
+        const meta = make('div', 'nsc-topic-meta nsc-site-search-meta');
+        const activity = [`回复 ${item.replies}`, item.timeText].filter(Boolean).join(' · ');
+        meta.append(
+          make('span', 'nsc-site-search-author', [item.author, item.category].filter(Boolean).join(' · ')),
+          make('span', 'nsc-site-search-activity', activity),
+        );
+        body.append(
+          make('div', 'nsc-topic-title', item.title),
+          meta,
+        );
+        link.append(body);
+        link.addEventListener('click', (event) => openSearchPost(event, item, url));
+        entries.append(link);
+      }
+      list.append(entries);
+      list.scrollTop = view.scroll || 0;
+      historyView(snapshot(view));
+    }
+
+    function clearListFilter() {
+      resetFilter = true;
+      ui.input.value = '';
+      ui.input.dispatchEvent(new Event('input', { bubbles: true }));
+      resetFilter = false;
+    }
+
+    function finishSearch() {
+      if (!current || !ui) return;
+      const query = current.query;
+      current.controller?.abort();
+      current = null;
+      ui.pane.classList.remove('nsc-site-search-open');
+      ui.list.replaceChildren();
+      ui.input.placeholder = '筛选当前列表';
+      ui.input.setAttribute('aria-label', '筛选当前列表，按回车搜索全站');
+      clearListFilter();
+      const top = document.querySelector(`${headerForm} ${headerInput}`);
+      if (top?.value === query) top.value = '';
+      historyView(null);
+    }
+
+    function show(query, page = 1, saved = {}) {
+      if (!ui || !query) return;
+      if (!current) clearListFilter();
+      current?.controller?.abort();
+      const view = current = { query, page, scroll: saved.scroll || 0 };
+      ui.input.value = query;
+      ui.input.placeholder = '搜索全站';
+      ui.input.setAttribute('aria-label', '搜索全站');
+      const top = document.querySelector(`${headerForm} ${headerInput}`);
+      if (top) top.value = query;
+      view.loading = true;
+      render(view);
+      historyView({ query, page, scroll: view.scroll });
+      view.controller = new AbortController();
+      getResults(query, page, view.controller.signal).then((result) => {
+        view.result = result;
+      }).catch((error) => {
+        if (error.name !== 'AbortError') view.error = error instanceof TypeError ? '搜索未能加载，请重试' : error.message;
+      }).finally(() => {
+        view.loading = false;
+        render(view);
+      });
+    }
+
+    function restoreSearch() {
+      const saved = history.state?.[historyKey];
+      if (typeof saved?.query !== 'string' || !saved.query.trim() ||
+          !Number.isSafeInteger(saved.page) || saved.page < 1) return;
+      show(saved.query, saved.page, saved);
+    }
+
+    function openSearch(event, input) {
+      if (!input) return;
+      if (!ui) mount();
+      if (!ui) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const query = input.value.trim();
+      if (!query) {
+        input.focus();
+        return;
+      }
+      if (event.repeat) return;
+      show(query);
+    }
+
+    window.addEventListener('keydown', (event) => {
+      if (!active() || event.key !== 'Enter' || event.isComposing || event.keyCode === 229 ||
+          event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.target instanceof HTMLInputElement &&
+          event.target.matches(`${listInput}, ${headerForm} ${headerInput}`)) {
+        openSearch(event, event.target);
+      }
+    }, true);
+
+    window.addEventListener('submit', (event) => {
+      if (!active() || !(event.target instanceof HTMLFormElement) || !event.target.matches(headerForm)) return;
+      openSearch(event, event.target.querySelector(headerInput));
+    }, true);
+
+    window.addEventListener('click', (event) => {
+      if (!active() || !(event.target instanceof Element)) return;
+      if (current && event.target.closest('#nsc-app-shell .nsc-pane-nav .nsc-nav-item')) {
+        finishSearch();
+      }
+      const icon = event.target.closest('svg, input[type="submit"], button[type="submit"]');
+      const form = icon?.parentElement;
+      if (form?.matches(headerForm)) openSearch(event, form.querySelector(headerInput));
+    }, true);
+
+    window.addEventListener('input', (event) => {
+      if (current && active() && !resetFilter && event.target === ui?.input) {
+        event.stopImmediatePropagation();
+      }
+    }, true);
+
+    window.addEventListener('pagehide', () => {
+      if (current && ui) historyView(snapshot(current));
+    });
+
+    function mount() {
+      const input = document.querySelector(listInput);
+      const pane = input?.closest('.nsc-pane-list');
+      const head = input?.closest('.nsc-list-head');
+      if (!input || !pane || !head) return;
+      if (ui?.input !== input) {
+        const row = make('div', 'nsc-site-search-row');
+        const submit = button('搜全站', (event) => { if (active()) openSearch(event, input); },
+          'nsc-mini-btn nsc-site-search-submit');
+        const heading = make('div', 'nsc-site-search-heading');
+        const exit = button('×', () => {
+          finishSearch();
+          input.focus();
+        });
+        exit.setAttribute('aria-label', '关闭搜索结果');
+        heading.append(make('span', '', '搜索结果'), exit);
+        const list = make('div', 'nsc-topic-scroll nsc-site-search-list');
+        list.setAttribute('aria-label', '搜索结果');
+        const pager = make('div', 'nsc-site-search-pager');
+        pager.hidden = true;
+        const previous = button('上一页', () => {
+          if (current?.page > 1) show(current.query, current.page - 1);
+        });
+        const next = button('下一页', () => {
+          if (current?.result?.next) show(current.query, current.page + 1);
+        });
+        const pageLabel = make('span');
+        pager.append(previous, pageLabel, next);
+        pane.append(list, pager);
+        input.placeholder = '筛选当前列表';
+        input.setAttribute('aria-label', '筛选当前列表，按回车搜索全站');
+        input.before(heading, row);
+        row.append(input, submit);
+        ui = { pane, input, list, pager, previous, next, pageLabel };
+        if (current) render(current);
+      }
+      if (active() && !restored) {
+        restored = true;
+        restoreSearch();
+      }
+    }
+
+    const style = document.createElement('style');
+    style.textContent = `
+      #nsc-app-shell .nsc-site-search-row { display: flex; gap: 6px; align-items: center; }
+      #nsc-app-shell .nsc-site-search-row #nsc-feed-search { flex: 1 1 auto; min-width: 0; }
+      #nsc-app-shell .nsc-site-search-submit { flex: none; height: 28px; white-space: nowrap; }
+      body.nsc-app-active #nsk-head form.search-box > svg { pointer-events: auto; cursor: pointer; }
+      #nsc-app-shell .nsc-site-search-heading,
+      #nsc-app-shell .nsc-site-search-list,
+      #nsc-app-shell .nsc-site-search-pager { display: none; }
+      #nsc-app-shell .nsc-site-search-open .nsc-list-title-row,
+      #nsc-app-shell .nsc-site-search-open #nsc-list-toolbar,
+      #nsc-app-shell .nsc-site-search-open #nsc-topic-scroll { display: none; }
+      #nsc-app-shell .nsc-site-search-open .nsc-site-search-heading {
+        display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700;
+      }
+      #nsc-app-shell .nsc-site-search-open .nsc-site-search-list { display: block; }
+      #nsc-app-shell .nsc-site-search-open .nsc-site-search-pager:not([hidden]) {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 7px 10px; border-top: 1px solid var(--nsc-border); font-size: 11px; color: var(--nsc-muted);
+      }
+      #nsc-app-shell .nsc-site-search-pager button:disabled { opacity: .45; cursor: default; }
+      #nsc-app-shell .nsc-site-search-result { text-decoration: none; color: var(--nsc-text); }
+      #nsc-app-shell .nsc-site-search-author { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #nsc-app-shell .nsc-site-search-activity { flex: none; margin-inline-start: auto; white-space: nowrap; }
+      #nsc-app-shell .nsc-site-search-status { padding: 19px 8px 8px; text-align: center; font-size: 12px; color: var(--nsc-muted); }
+      #nsc-app-shell .nsc-site-search-retry { display: flex; width: fit-content; margin: 0 auto; }
+    `;
+    document.head.append(style);
+    new MutationObserver(mount).observe(document.body, {
+      childList: true, attributes: true, attributeFilter: ['class'],
+    });
+    mount();
   }
 })();

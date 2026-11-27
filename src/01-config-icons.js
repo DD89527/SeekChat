@@ -16,7 +16,7 @@
     AUTO_CHECKIN: "nsc_v7_auto_checkin",
     AUTO_CHECKIN_MODE: "nsc_v7_auto_checkin_mode",
     AUTO_CHECKIN_DATE: "nsc_v7_auto_checkin_date",
-    UPDATE_CHECK: "nsc_v7_update_check",
+    UPDATE_CHECK: "nsc_enhanced_update_check",
   };
 
   function isBrowsePath(pathname) {
@@ -216,7 +216,7 @@
     autoCheckinDate: localStorage.getItem(LS.AUTO_CHECKIN_DATE) || "",
     _autoCheckinAttempted: false,
     updateInfo: {
-      current: (typeof GM_info !== "undefined" && GM_info.script && GM_info.script.version) || "7.19.0",
+      current: (typeof GM_info !== "undefined" && GM_info.script && GM_info.script.version) || "1.0.1",
       latest: "",
       hasUpdate: false,
       checking: false,

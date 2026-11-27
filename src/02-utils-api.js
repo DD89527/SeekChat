@@ -516,8 +516,8 @@
     }
   }
 
-  const SEEKCHAT_META_URL = "https://raw.githubusercontent.com/suifeng2026/SeekChat/main/dist/nodeseek-chat-ui.meta.js";
-  const SEEKCHAT_USERJS_URL = "https://raw.githubusercontent.com/suifeng2026/SeekChat/main/dist/nodeseek-chat-ui.user.js";
+  const SEEKCHAT_META_URL = "https://raw.githubusercontent.com/DD89527/SeekChat/enhanced/dist/nodeseek-chat-ui.meta.js";
+  const SEEKCHAT_USERJS_URL = "https://raw.githubusercontent.com/DD89527/SeekChat/enhanced/dist/nodeseek-chat-ui.user.js";
 
   function compareSemver(a, b) {
     const pa = String(a || "0").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
@@ -562,6 +562,7 @@
   }
 
   function openSeekChatUpdateInstall() {
+    if (!SEEKCHAT_USERJS_URL) return;
     const url = `${SEEKCHAT_USERJS_URL}?t=${Date.now()}`;
     try {
       if (typeof GM_openInTab === "function") {
@@ -598,6 +599,7 @@
   const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
   async function checkSeekChatUpdate(manual = false) {
+    if (!SEEKCHAT_META_URL || !SEEKCHAT_USERJS_URL) return;
     const u = state.updateInfo;
     if (u.checking) return;
     if (!manual) {

@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         NodeSeek macOS 群聊工作台 (无刷新发帖 · 热榜融合 · 粉丝好友 · 眼睛查发言)
-// @namespace    https://www.nodeseek.com/
-// @version      7.19.1
-// @description  macOS 风格四栏桌面聊天界面：无闪屏启动 + 左侧自适应分区导航与消息中心(@我/回复我/私信/系统通知uid5230) + 中间群聊/居中双边楼中楼/悬停赞鸡腿引用回复/NodeImage授权传图 + 右侧热榜/好友/粉丝。
+// @name         SeekChat 增强版
+// @namespace    urn:seekchat-local:integrated
+// @version      1.0.1
+// @description  基于 SeekChat 的 NodeSeek 群聊工作台，内置帖子栏加宽、等级进度和群聊内全站搜索。
 // @author       JeikCode Assistant
 // @match        https://www.nodeseek.com/*
 // @match        https://nodeseek.com/*
@@ -18,6 +18,6 @@
 // @connect      nodeimage.com
 // @connect      www.nodeimage.com
 // @connect      raw.githubusercontent.com
-// @updateURL    https://raw.githubusercontent.com/suifeng2026/SeekChat/main/dist/nodeseek-chat-ui.meta.js
-// @downloadURL  https://raw.githubusercontent.com/suifeng2026/SeekChat/main/dist/nodeseek-chat-ui.user.js
+// @updateURL    https://raw.githubusercontent.com/DD89527/SeekChat/enhanced/dist/nodeseek-chat-ui.meta.js
+// @downloadURL  https://raw.githubusercontent.com/DD89527/SeekChat/enhanced/dist/nodeseek-chat-ui.user.js
 // ==/UserScript==
