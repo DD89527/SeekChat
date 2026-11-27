@@ -1292,10 +1292,13 @@
     cur.error = null;
     if (reset || page === 1) cur.noMore = false;
     state.channelData[channelId] = cur;
-    if (!silent && state.activeChannel === channelId) renderTopicList();
-
-    const topicScroll = document.getElementById("nsc-topic-scroll");
-    const prevTop = topicScroll && page > 1 ? topicScroll.scrollTop : 0;
+    if (!silent && state.activeChannel === channelId) {
+      if (page > 1) {
+        updateTopicPageStatus(document.querySelector("#nsc-topic-scroll > .nsc-topic-page-status"), cur);
+      } else {
+        renderTopicList();
+      }
+    }
 
     try {
       const base = ch.path === "/" ? "" : ch.path;
@@ -1326,8 +1329,7 @@
       cur.loading = false;
       renderLeftNav();
       if (state.activeChannel === channelId) {
-        renderTopicList();
-        if (topicScroll && page > 1) topicScroll.scrollTop = prevTop;
+        renderTopicList(page > 1);
       }
     }
   }
@@ -1406,7 +1408,53 @@
     }
   }
 
-  function renderTopicList() {
+  function updateTopicPageStatus(node, data) {
+    if (!node) return;
+    const page = (data?.page || 1) + 1;
+    const text = data?.noMore ? "已加载全部帖子" : data?.loading
+      ? `正在加载第 ${page} 页…`
+      : `下滑自动加载第 ${page} 页`;
+    if (node.textContent !== text) node.textContent = text;
+  }
+
+  const channelTopicItems = new WeakMap();
+
+  function reconcileChannelTopicRows(scrollEl, items, makeRow, pageStatus) {
+    const existing = Array.from(scrollEl.children).filter((row) => channelTopicItems.has(row));
+    const byItem = new Map(existing.map((row) => [channelTopicItems.get(row), row]));
+    const top = scrollEl.scrollTop;
+    // The unread-first sort may insert new rows above the viewport.
+    const reordered = existing.some((row, i) => channelTopicItems.get(row) !== items[i]);
+    const clipTop = reordered && top > 0 ? scrollEl.getBoundingClientRect().top : 0;
+    const anchor = reordered && top > 0
+      ? existing.find((row) => row.getBoundingClientRect().bottom > clipTop)
+      : null;
+    const anchorY = anchor?.getBoundingClientRect().top;
+
+    let cursor = scrollEl.firstElementChild;
+    for (const item of items) {
+      const row = byItem.get(item) || makeRow(item);
+      if (row === cursor) {
+        cursor = cursor.nextElementSibling;
+      } else {
+        scrollEl.insertBefore(row, cursor);
+      }
+    }
+    while (cursor) {
+      const next = cursor.nextElementSibling;
+      if (cursor !== pageStatus) cursor.remove();
+      cursor = next;
+    }
+    if (!pageStatus.isConnected) scrollEl.append(pageStatus);
+    if (anchor?.isConnected) {
+      const delta = anchor.getBoundingClientRect().top - anchorY;
+      if (delta !== 0) scrollEl.scrollTop += delta;
+    } else if (scrollEl.scrollTop !== top) {
+      scrollEl.scrollTop = top;
+    }
+  }
+
+  function renderTopicList(preserveChannelRows = false) {
     const scrollEl = document.getElementById("nsc-topic-scroll");
     const subEl = document.getElementById("nsc-channel-sub");
     if (!scrollEl) return;
@@ -1678,10 +1726,10 @@
       return;
     }
 
-    scrollEl.innerHTML = "";
-    items.forEach((it) => {
+    const makeRow = (it) => {
       const rs = state.activeChannel === "history" ? { status: "read", delta: 0 } : getReadStatus(it.postId, it.replies);
       const row = document.createElement("div");
+      channelTopicItems.set(row, it);
       row.className =
         "nsc-topic-item" +
         (rs.status === "read" && state.activeChannel !== "history" ? " is-read" : "") +
@@ -1720,27 +1768,32 @@
         `${it.author || "Seeker"}${it.category ? " · " + it.category : ""}`;
 
       row.addEventListener("click", () => openPostInChat(it));
-      scrollEl.appendChild(row);
-    });
+      return row;
+    };
 
+    let pageStatus;
     if (state.activeChannel !== "history") {
       const chData = state.channelData[state.activeChannel];
-      const wf = document.createElement("div");
-      wf.style.cssText = "text-align:center;font-size:11px;color:var(--nsc-muted);padding:8px 4px;";
-      if (chData && chData.noMore) {
-        wf.textContent = "已加载全部帖子";
-      } else if (isLoading) {
-        wf.textContent = `正在瀑布流加载第 ${page + 1} 页...`;
-      } else {
-        wf.textContent = `下滑自动加载第 ${page + 1} 页`;
+      pageStatus = preserveChannelRows ? scrollEl.querySelector(":scope > .nsc-topic-page-status") : null;
+      if (!pageStatus) {
+        pageStatus = document.createElement("div");
+        pageStatus.className = "nsc-topic-page-status";
       }
-      scrollEl.appendChild(wf);
+      updateTopicPageStatus(pageStatus, chData);
 
       // 搜索过滤结果较少时自动向下瀑布流预拉最多至第 4 页（仅在无错误时）
       if (kw && items.length < 8 && chData && !chData.loading && !chData.noMore && !chData.error && page < 4) {
         setTimeout(() => tryAutoLoadNextTopicPage(), 80);
       }
     }
-    restoreScroll();
+    if (preserveChannelRows && pageStatus) {
+      reconcileChannelTopicRows(scrollEl, items, makeRow, pageStatus);
+    } else {
+      const rows = document.createDocumentFragment();
+      for (const item of items) rows.append(makeRow(item));
+      if (pageStatus) rows.append(pageStatus);
+      scrollEl.replaceChildren(rows);
+      restoreScroll();
+    }
   }
 

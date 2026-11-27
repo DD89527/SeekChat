@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SeekChat 增强版
 // @namespace    urn:seekchat-local:integrated
-// @version      1.0.1
+// @version      1.0.2
 // @description  基于 SeekChat 的 NodeSeek 群聊工作台，内置帖子栏加宽、等级进度和群聊内全站搜索。
 // @author       JeikCode Assistant
 // @match        https://www.nodeseek.com/*
@@ -246,7 +246,7 @@
     autoCheckinDate: localStorage.getItem(LS.AUTO_CHECKIN_DATE) || "",
     _autoCheckinAttempted: false,
     updateInfo: {
-      current: (typeof GM_info !== "undefined" && GM_info.script && GM_info.script.version) || "1.0.1",
+      current: (typeof GM_info !== "undefined" && GM_info.script && GM_info.script.version) || "1.0.2",
       latest: "",
       hasUpdate: false,
       checking: false,
@@ -1117,10 +1117,13 @@
       #nsc-app-shell {
         display: none; box-sizing: border-box; width: min(1600px, 98.5vw); height: calc(100vh - 48px);
         margin: 4px auto; border-radius: 16px;
-        box-shadow: var(--nsc-shadow); overflow: hidden; color: var(--nsc-text);
+        background: var(--nsc-bg-chat); box-shadow: var(--nsc-shadow); overflow: hidden; color: var(--nsc-text);
         font-family: var(--mac-font);
       }
       body.nsc-app-active #nsc-app-shell { display: flex; }
+      #nsc-app-shell :is(.nsc-pane-nav, .nsc-topic-scroll, .nsc-chat-messages, .nsc-right-scroll) {
+        overscroll-behavior-y: none;
+      }
 
       #nsc-app-shell ::-webkit-scrollbar { width: 6px; height: 6px; }
       #nsc-app-shell ::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.28); border-radius: 999px; }
@@ -1128,7 +1131,7 @@
 
       .nsc-pane-nav {
         width: 154px; flex: 0 0 154px; box-sizing: border-box;
-        background: var(--nsc-bg-nav); backdrop-filter: blur(28px) saturate(180%);
+        background: var(--nsc-bg-nav);
         border-right: 1px solid var(--nsc-border);
         display: flex; flex-direction: column;
         padding: 8px 7px 6px; gap: 2px; overflow-y: auto;
@@ -1267,7 +1270,7 @@
 
       .nsc-pane-list {
         width: clamp(294px, 26vw, 364px); flex: 0 0 clamp(294px, 26vw, 364px);
-        background: var(--nsc-bg-list); backdrop-filter: blur(22px);
+        background: var(--nsc-bg-list);
         border-right: 1px solid var(--nsc-border); display: flex; flex-direction: column; min-height: 0;
       }
       .nsc-list-head { padding: 10px 10px 8px; border-bottom: 1px solid var(--nsc-border); display: flex; flex-direction: column; gap: 7px; }
@@ -1292,6 +1295,7 @@
       .nsc-mini-btn:hover, .nsc-mini-btn.is-active { color: var(--nsc-accent); border-color: var(--nsc-accent); }
 
       .nsc-topic-scroll { flex: 1; overflow-y: auto; padding: 6px; }
+      .nsc-topic-page-status { text-align: center; font-size: 11px; color: var(--nsc-muted); padding: 8px 4px; }
       .nsc-topic-item {
         display: flex; align-items: flex-start; gap: 8px; padding: 8px 9px; margin-bottom: 2px;
         border-radius: 9px; cursor: pointer; transition: background 0.12s ease;
@@ -1324,7 +1328,7 @@
       .nsc-load-more-btn:hover { color: var(--nsc-accent); border-color: var(--nsc-accent); }
 
       .nsc-pane-chat {
-        flex: 1 1 auto; min-width: 0; background: var(--nsc-bg-chat); backdrop-filter: blur(22px);
+        flex: 1 1 auto; min-width: 0; background: var(--nsc-bg-chat);
         display: flex; flex-direction: column; min-height: 0; position: relative;
       }
       .nsc-chat-header {
@@ -1804,7 +1808,7 @@
       .nsc-send-btn:disabled { opacity: 0.5; cursor: wait; }
 
       .nsc-pane-right {
-        width: 288px; flex: 0 0 288px; background: var(--nsc-bg-right); backdrop-filter: blur(22px);
+        width: 288px; flex: 0 0 288px; background: var(--nsc-bg-right);
         border-left: 1px solid var(--nsc-border); display: flex; flex-direction: column; min-height: 0;
       }
       .nsc-right-user { padding: 10px 10px 8px; border-bottom: 1px solid var(--nsc-border); }
@@ -5249,10 +5253,13 @@
     cur.error = null;
     if (reset || page === 1) cur.noMore = false;
     state.channelData[channelId] = cur;
-    if (!silent && state.activeChannel === channelId) renderTopicList();
-
-    const topicScroll = document.getElementById("nsc-topic-scroll");
-    const prevTop = topicScroll && page > 1 ? topicScroll.scrollTop : 0;
+    if (!silent && state.activeChannel === channelId) {
+      if (page > 1) {
+        updateTopicPageStatus(document.querySelector("#nsc-topic-scroll > .nsc-topic-page-status"), cur);
+      } else {
+        renderTopicList();
+      }
+    }
 
     try {
       const base = ch.path === "/" ? "" : ch.path;
@@ -5283,8 +5290,7 @@
       cur.loading = false;
       renderLeftNav();
       if (state.activeChannel === channelId) {
-        renderTopicList();
-        if (topicScroll && page > 1) topicScroll.scrollTop = prevTop;
+        renderTopicList(page > 1);
       }
     }
   }
@@ -5363,7 +5369,53 @@
     }
   }
 
-  function renderTopicList() {
+  function updateTopicPageStatus(node, data) {
+    if (!node) return;
+    const page = (data?.page || 1) + 1;
+    const text = data?.noMore ? "已加载全部帖子" : data?.loading
+      ? `正在加载第 ${page} 页…`
+      : `下滑自动加载第 ${page} 页`;
+    if (node.textContent !== text) node.textContent = text;
+  }
+
+  const channelTopicItems = new WeakMap();
+
+  function reconcileChannelTopicRows(scrollEl, items, makeRow, pageStatus) {
+    const existing = Array.from(scrollEl.children).filter((row) => channelTopicItems.has(row));
+    const byItem = new Map(existing.map((row) => [channelTopicItems.get(row), row]));
+    const top = scrollEl.scrollTop;
+    // The unread-first sort may insert new rows above the viewport.
+    const reordered = existing.some((row, i) => channelTopicItems.get(row) !== items[i]);
+    const clipTop = reordered && top > 0 ? scrollEl.getBoundingClientRect().top : 0;
+    const anchor = reordered && top > 0
+      ? existing.find((row) => row.getBoundingClientRect().bottom > clipTop)
+      : null;
+    const anchorY = anchor?.getBoundingClientRect().top;
+
+    let cursor = scrollEl.firstElementChild;
+    for (const item of items) {
+      const row = byItem.get(item) || makeRow(item);
+      if (row === cursor) {
+        cursor = cursor.nextElementSibling;
+      } else {
+        scrollEl.insertBefore(row, cursor);
+      }
+    }
+    while (cursor) {
+      const next = cursor.nextElementSibling;
+      if (cursor !== pageStatus) cursor.remove();
+      cursor = next;
+    }
+    if (!pageStatus.isConnected) scrollEl.append(pageStatus);
+    if (anchor?.isConnected) {
+      const delta = anchor.getBoundingClientRect().top - anchorY;
+      if (delta !== 0) scrollEl.scrollTop += delta;
+    } else if (scrollEl.scrollTop !== top) {
+      scrollEl.scrollTop = top;
+    }
+  }
+
+  function renderTopicList(preserveChannelRows = false) {
     const scrollEl = document.getElementById("nsc-topic-scroll");
     const subEl = document.getElementById("nsc-channel-sub");
     if (!scrollEl) return;
@@ -5635,10 +5687,10 @@
       return;
     }
 
-    scrollEl.innerHTML = "";
-    items.forEach((it) => {
+    const makeRow = (it) => {
       const rs = state.activeChannel === "history" ? { status: "read", delta: 0 } : getReadStatus(it.postId, it.replies);
       const row = document.createElement("div");
+      channelTopicItems.set(row, it);
       row.className =
         "nsc-topic-item" +
         (rs.status === "read" && state.activeChannel !== "history" ? " is-read" : "") +
@@ -5677,28 +5729,33 @@
         `${it.author || "Seeker"}${it.category ? " · " + it.category : ""}`;
 
       row.addEventListener("click", () => openPostInChat(it));
-      scrollEl.appendChild(row);
-    });
+      return row;
+    };
 
+    let pageStatus;
     if (state.activeChannel !== "history") {
       const chData = state.channelData[state.activeChannel];
-      const wf = document.createElement("div");
-      wf.style.cssText = "text-align:center;font-size:11px;color:var(--nsc-muted);padding:8px 4px;";
-      if (chData && chData.noMore) {
-        wf.textContent = "已加载全部帖子";
-      } else if (isLoading) {
-        wf.textContent = `正在瀑布流加载第 ${page + 1} 页...`;
-      } else {
-        wf.textContent = `下滑自动加载第 ${page + 1} 页`;
+      pageStatus = preserveChannelRows ? scrollEl.querySelector(":scope > .nsc-topic-page-status") : null;
+      if (!pageStatus) {
+        pageStatus = document.createElement("div");
+        pageStatus.className = "nsc-topic-page-status";
       }
-      scrollEl.appendChild(wf);
+      updateTopicPageStatus(pageStatus, chData);
 
       // 搜索过滤结果较少时自动向下瀑布流预拉最多至第 4 页（仅在无错误时）
       if (kw && items.length < 8 && chData && !chData.loading && !chData.noMore && !chData.error && page < 4) {
         setTimeout(() => tryAutoLoadNextTopicPage(), 80);
       }
     }
-    restoreScroll();
+    if (preserveChannelRows && pageStatus) {
+      reconcileChannelTopicRows(scrollEl, items, makeRow, pageStatus);
+    } else {
+      const rows = document.createDocumentFragment();
+      for (const item of items) rows.append(makeRow(item));
+      if (pageStatus) rows.append(pageStatus);
+      scrollEl.replaceChildren(rows);
+      restoreScroll();
+    }
   }
 
   // ==========================================================================

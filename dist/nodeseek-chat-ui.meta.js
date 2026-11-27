@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SeekChat 增强版
 // @namespace    urn:seekchat-local:integrated
-// @version      1.0.1
+// @version      1.0.2
 // @description  基于 SeekChat 的 NodeSeek 群聊工作台，内置帖子栏加宽、等级进度和群聊内全站搜索。
 // @author       JeikCode Assistant
 // @match        https://www.nodeseek.com/*
